@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Consulta - Hospital Dr. Carlos Cisternas</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+            --gradient-start: #667eea;
+            --gradient-end: #764ba2;
+            --chart-blue: #3498db;
+            --chart-green: #2ecc71;
+            --chart-purple: #9b59b6;
+            --chart-orange: #e67e22;
+            --chart-red: #e74c3c;
+            --chart-teal: #1abc9c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+            min-height: 100vh;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* HEADER MÓVIL OPTIMIZADO */
+        header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--dark-color) 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--secondary-color), var(--warning-color), var(--success-color));
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            line-height: 1.3;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .hospital-info {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            margin-bottom: 5px;
+            line-height: 1.4;
+            font-weight: 300;
+        }
+        
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            line-height: 1.4;
+            font-weight: 300;
+        }
+        
+        .contact-info {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            background: rgba(255,255,255,0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: inline-block;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* NAVEGACIÓN MÓVIL MEJORADA */
+        .navigation {
+            display: flex;
+            flex-direction: column;
+            background: var(--dark-color);
+            padding: 0;
+            position: relative;
+        }
+        
+        .navigation::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--secondary-color), transparent);
+        }
+        
+        .nav-button {
+            width: 100%;
+            background: none;
+            border: none;
+            color: white;
+            padding: 20px 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 60px;
+        }
+        
+        .nav-button:last-child {
+            border-bottom: none;
+        }
+        
+        .nav-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 0.6s;
+        }
+        
+        .nav-button:hover::before {
+            left: 100%;
+        }
+        
+        .nav-button:hover {
+            background: rgba(255,255,255,0.08);
+        }
+        
+        .nav-button.active {
+            background: var(--secondary-color);
+            border-bottom-color: var(--warning-color);
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .content-section {
+            display: none;
+            padding: 25px 20px;
+            min-height: 500px;
+            flex: 1;
+            background: #f8f9fa;
+        }
+        
+        .content-section.active {
+            display: block;
+            animation: fadeInUp 0.5s ease-out;
+        }
+        
+        @keyframes fadeInUp {
+            from { 
+                opacity: 0; 
+                transform: translateY(20px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+        
+        /* CONTROLES MÓVIL OPTIMIZADOS */
+        .filtro-container {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            padding: 25px 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            border: 2px solid #e9ecef;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        }
+        
+        .filtro-header {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .filtro-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-align: center;
+        }
+        
+        .filtro-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+        }
+        
+        .filtro-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+        
+        select, button, input {
+            width: 100%;
+            padding: 16px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            min-height: 54px;
+        }
+        
+        select {
+            background: white;
+            cursor: pointer;
+        }
+        
+        input {
+            background: white;
+        }
+        
+        select:focus, input:focus {
+            border-color: var(--secondary-color);
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        button {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.6s;
+        }
+        
+        button:hover::before {
+            left: 100%;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-imprimir {
+            background: var(--success-color);
+        }
+        
+        .btn-imprimir:active {
+            background: #229954;
+        }
+        
+        .btn-limpiar {
+            background: var(--warning-color);
+        }
+        
+        .btn-limpiar:active {
+            background: #e67e22;
+        }
+        
+        /* GRÁFICOS MÓVIL */
+        .graficos-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            margin-top: 25px;
+        }
+        
+        .grafico-card {
+            background: white;
+            padding: 25px 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            border: 1px solid #f0f0f0;
+        }
+        
+        .grafico-title, .tabla-title {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .grafico-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        .grafico-wrapper-sm {
+            position: relative;
+            height: 280px;
+        }
+        
+        /* TABLAS MEJORADAS - SCROLL HORIZONTAL EN MÓVIL */
+        .tabla-card {
+            background: white;
+            padding: 25px 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            border: 1px solid #f0f0f0;
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 10px;
+            border: 1px solid #e9ecef;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            background: white;
+            min-width: 800px; /* Forza scroll horizontal en móvil */
+        }
+        
+        th, td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid #e8e8e8;
+            white-space: nowrap;
+            vertical-align: top;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            font-weight: 700;
+            color: var(--primary-color);
+            position: sticky;
+            left: 0;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-right: 1px solid #dee2e6;
+        }
+        
+        td {
+            font-size: 0.82rem;
+            border-right: 1px solid #f8f9fa;
+        }
+        
+        /* Columnas específicas con mejor formato */
+        td:nth-child(1), th:nth-child(1) { /* Año */
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        td:nth-child(5), th:nth-child(5) { /* Alerta */
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        td:nth-child(6), th:nth-child(6) { /* Saldo */
+            min-width: 120px;
+            text-align: right;
+        }
+        
+        /* Texto largo con wrap mejorado */
+        td[style*="white-space: normal"] {
+            white-space: normal !important;
+            word-wrap: break-word;
+            max-width: 200px;
+            min-width: 150px;
+        }
+        
+        .moneda {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .alerta-roja {
+            color: var(--danger-color);
+            font-weight: bold;
+            background: rgba(231, 76, 60, 0.1);
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+        
+        /* TARJETAS DE RESULTADOS */
+        .results-container {
+            margin-top: 25px;
+        }
+        
+        .proveedor-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .proveedor-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--secondary-color);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .proveedor-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        }
+        
+        .proveedor-nombre {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            text-align: center;
+        }
+        
+        .proveedor-datos {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .dato-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f8f9fa;
+        }
+        
+        .dato-item:last-child {
+            border-bottom: none;
+        }
+        
+        .dato-label {
+            font-weight: 600;
+            color: #7f8c8d;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .dato-valor {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 1rem;
+            word-break: break-word;
+        }
+        
+        .total-card {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 25px 20px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .total-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        
+        .total-datos {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .total-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+        }
+        
+        .total-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .total-valor {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        
+        /* ESTADOS Y ALERTAS MÓVIL */
+        .status-connected {
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.15) 0%, rgba(39, 174, 96, 0.05) 100%);
+            color: var(--success-color);
+            padding: 18px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            border-left: 5px solid var(--success-color);
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--secondary-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .alert {
+            padding: 18px 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            display: none;
+            border-left: 5px solid;
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        .alert-danger {
+            background: linear-gradient(135deg, rgba(231, 76, 60, 0.15) 0%, rgba(231, 76, 60, 0.05) 100%);
+            border-left-color: var(--danger-color);
+            color: var(--danger-color);
+        }
+        
+        .timestamp {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.85rem;
+            margin-top: 15px;
+            font-style: italic;
+            padding: 12px;
+            background: rgba(127, 140, 141, 0.1);
+            border-radius: 8px;
+            line-height: 1.4;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px 25px;
+            color: #7f8c8d;
+            font-style: italic;
+            font-size: 1rem;
+            background: rgba(127, 140, 141, 0.05);
+            border-radius: 12px;
+            border: 2px dashed #bdc3c7;
+            line-height: 1.5;
+        }
+        
+        /* FOOTER MÓVIL COMPACTO */
+        footer {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--dark-color) 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            margin-top: auto;
+            position: relative;
+        }
+        
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--secondary-color), var(--warning-color));
+        }
+        
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .footer-divider {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--secondary-color), transparent);
+            margin: 20px 0;
+            opacity: 0.6;
+        }
+        
+        .footer-copyright {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            font-weight: 300;
+            line-height: 1.4;
+        }
+        
+        .footer-contact {
+            font-size: 0.95rem;
+            opacity: 0.8;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        
+        .footer-developer {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            font-style: italic;
+        }
+        
+        .footer-email {
+            color: var(--secondary-color);
+            text-decoration: none;
+            font-weight: 500;
+            display: inline-block;
+            padding: 4px 0;
+        }
+        
+        /* MEDIA QUERIES PARA TABLET Y DESKTOP */
+        @media (min-width: 768px) {
+            body {
+                padding: 20px;
+            }
+            
+            header {
+                padding: 40px 30px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .hospital-info {
+                font-size: 1.3rem;
+            }
+            
+            .subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .navigation {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            
+            .nav-button {
+                flex: 1;
+                min-width: 200px;
+                border-bottom: none;
+                border-right: 2px solid rgba(255,255,255,0.1);
+            }
+            
+            .nav-button:last-child {
+                border-right: none;
+            }
+            
+            .content-section {
+                padding: 35px 30px;
+            }
+            
+            .filtro-header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            .filtro-controls {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            
+            .filtro-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+            
+            select, button, input {
+                width: auto;
+                flex: 1;
+                min-width: 140px;
+            }
+            
+            .proveedor-cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+                gap: 20px;
+            }
+            
+            .dato-item {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            .total-datos {
+                flex-direction: row;
+                justify-content: space-around;
+            }
+            
+            .graficos-container {
+                grid-template-columns: 1fr 1fr;
+                display: grid;
+            }
+            
+            .grafico-wrapper {
+                height: 350px;
+            }
+            
+            /* Tablas en desktop - sin scroll */
+            table {
+                min-width: auto;
+                font-size: 0.9rem;
+            }
+            
+            th, td {
+                padding: 14px 12px;
+                white-space: normal;
+                word-wrap: break-word;
+            }
+            
+            td[style*="white-space: normal"] {
+                max-width: none;
+                min-width: auto;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .filtro-controls {
+                flex-wrap: nowrap;
+            }
+            
+            .filtro-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .grafico-wrapper {
+                height: 400px;
+            }
+            
+            .grafico-wrapper-sm {
+                height: 350px;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+        
+        /* IMPRESIÓN */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .container {
+                box-shadow: none;
+                border-radius: 0;
+                max-width: none;
+            }
+            
+            .navigation,
+            .filtro-container,
+            .btn-imprimir,
+            footer {
+                display: none !important;
+            }
+            
+            .content-section {
+                display: block !important;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Sistema de Consulta de Licitaciones y Tratos Directos</h1>
+            <p class="hospital-info">Departamento de Abastecimiento</p>
+            <p class="hospital-info">Sub-Dirección Administrativa</p>
+            <p class="hospital-info">Hospital Dr. Carlos Cisternas de Calama</p>
+            <p class="subtitle">Reportes Detallados - Depto. de Abastecimiento</p>
+            <p class="contact-info">Última actualización: <span id="lastUpdate"></span></p>
+        </header>
+        
+        <nav class="navigation">
+            <button class="nav-button active" data-section="resumen">📊 Reporte General</button>
+            <button class="nav-button" data-section="resumen-licitacion">📋 Resumen Licitación</button>
+            <button class="nav-button" data-section="resumen-trato-directo">📑 Resumen Trato Directo</button>
+            <button class="nav-button" data-section="procesos-pendientes">⚡ Panel de Control</button>
+        </nav>
+        
+        <!-- Sección Reporte General -->
+        <section id="resumen" class="content-section active">
+            <div class="filtro-container">
+                <div class="filtro-header">
+                    <div class="filtro-title">🎛️ Filtros de Reporte</div>
+                    <div class="filtro-controls">
+                        <select id="selectAnalista">
+                            <option value="">👥 Todos los Analistas</option>
+                        </select>
+                        <button onclick="cargarTodo()">🚀 Aplicar Filtro</button>
+                        <button class="btn-limpiar" onclick="limpiarFiltro()">🔄 Mostrar Todos</button>
+                        <button class="btn-imprimir" onclick="imprimirReporte()">🖨️ Imprimir</button>
+                    </div>
+                </div>
+                <div id="infoFiltro" class="timestamp">📈 Mostrando datos de todos los analistas</div>
+            </div>
+            
+            <div class="status-connected" id="statusResumen">
+                <span>✅</span>
+                <span>Sistema conectado correctamente</span>
+            </div>
+            
+            <div class="loading" id="loadingResumen">
+                <div class="spinner"></div>
+                <p>Cargando reportes financieros...</p>
+            </div>
+            
+            <div class="alert alert-danger" id="errorResumen">
+                <span id="errorMessageResumen"></span>
+            </div>
+            
+            <div id="contenidoReportes">
+                <!-- Los gráficos se cargarán aquí dinámicamente -->
+            </div>
+            
+            <div id="tablasResumen" class="tablas-container">
+                <!-- Las tablas se cargarán aquí dinámicamente -->
+            </div>
+        </section>
+        
+        <!-- NUEVA SECCIÓN: Resumen Licitacion -->
+        <section id="resumen-licitacion" class="content-section">
+            <div class="filtro-container">
+                <div class="filtro-header">
+                    <div class="filtro-title">📋 Resumen Licitación - Filtros</div>
+                    <div class="filtro-controls">
+                        <button onclick="cargarResumenLicitacion()">🚀 Aplicar Filtros</button>
+                        <button class="btn-limpiar" onclick="limpiarFiltrosLicitacion()">🔄 Limpiar Filtros</button>
+                    </div>
+                </div>
+                <div class="filtro-grid">
+                    <select id="selectAnalistaLicitacion">
+                        <option value="">👥 Todos los Analistas</option>
+                    </select>
+                    <input type="text" id="inputProveedorLicitacion" placeholder="🏢 Proveedor (búsqueda texto)">
+                    <select id="selectAñoLicitacion">
+                        <option value="">📅 Todos los Años</option>
+                    </select>
+                    <select id="selectAlertaLicitacion">
+                        <option value="">⚠️ Todas las Alertas</option>
+                        <option value="menor30">🟡 Menor a 30 días</option>
+                        <option value="menor60">🟠 Menor a 60 días</option>
+                        <option value="menor120">🔴 Menor a 120 días</option>
+                        <option value="mayor120">🟢 Mayor a 120 días</option>
+                        <option value="caducada">⚫ Caducada</option>
+                        <option value="sincontrato">⚪ Sin contrato</option>
+                    </select>
+                </div>
+                <div id="infoFiltroLicitacion" class="timestamp">📈 Mostrando datos de todos los analistas</div>
+            </div>
+            
+            <div class="status-connected" id="statusResumenLicitacion">
+                <span>✅</span>
+                <span>Sistema conectado correctamente</span>
+            </div>
+            
+            <div class="loading" id="loadingResumenLicitacion">
+                <div class="spinner"></div>
+                <p>Cargando resumen de licitaciones...</p>
+            </div>
+            
+            <div class="alert alert-danger" id="errorResumenLicitacion">
+                <span id="errorMessageResumenLicitacion"></span>
+            </div>
+            
+            <div id="contenidoResumenLicitacion" class="results-container">
+                <!-- Las tarjetas se cargarán aquí dinámicamente -->
+            </div>
+        </section>
+
+        <!-- NUEVA SECCIÓN: Resumen Trato Directo -->
+        <section id="resumen-trato-directo" class="content-section">
+            <div class="filtro-container">
+                <div class="filtro-header">
+                    <div class="filtro-title">📑 Resumen Trato Directo - Filtros</div>
+                    <div class="filtro-controls">
+                        <button onclick="cargarResumenTratoDirecto()">🚀 Aplicar Filtros</button>
+                        <button class="btn-limpiar" onclick="limpiarFiltrosTratoDirecto()">🔄 Limpiar Filtros</button>
+                    </div>
+                </div>
+                <div class="filtro-grid">
+                    <select id="selectAnalistaTratoDirecto">
+                        <option value="">👥 Todos los Analistas</option>
+                    </select>
+                    <input type="text" id="inputProveedorTratoDirecto" placeholder="🏢 Proveedor (búsqueda texto)">
+                    <select id="selectAñoTratoDirecto">
+                        <option value="">📅 Todos los Años</option>
+                    </select>
+                    <select id="selectAlertaTratoDirecto">
+                        <option value="">⚠️ Todas las Alertas</option>
+                        <option value="menor30">🟡 Menor a 30 días</option>
+                        <option value="menor60">🟠 Menor a 60 días</option>
+                        <option value="menor120">🔴 Menor a 120 días</option>
+                        <option value="mayor120">🟢 Mayor a 120 días</option>
+                        <option value="caducada">⚫ Caducada</option>
+                        <option value="sincontrato">⚪ Sin contrato</option>
+                    </select>
+                </div>
+                <div id="infoFiltroTratoDirecto" class="timestamp">📈 Mostrando datos de todos los analistas</div>
+            </div>
+            
+            <div class="status-connected" id="statusResumenTratoDirecto">
+                <span>✅</span>
+                <span>Sistema conectado correctamente</span>
+            </div>
+            
+            <div class="loading" id="loadingResumenTratoDirecto">
+                <div class="spinner"></div>
+                <p>Cargando resumen de tratos directos...</p>
+            </div>
+            
+            <div class="alert alert-danger" id="errorResumenTratoDirecto">
+                <span id="errorMessageResumenTratoDirecto"></span>
+            </div>
+            
+            <div id="contenidoResumenTratoDirecto" class="results-container">
+                <!-- Las tarjetas se cargarán aquí dinámicamente -->
+            </div>
+        </section>
+
+        <!-- Sección Panel de Control -->
+        <section id="procesos-pendientes" class="content-section">
+            <div class="filtro-container">
+                <div class="filtro-header">
+                    <div class="filtro-title">⚡ Panel de Control - Procesos en Gestión</div>
+                    <div class="filtro-controls">
+                        <select id="selectAnalistaPanel" onchange="cargarProcesosPendientes()">
+                            <option value="">👥 Todos los Analistas</option>
+                        </select>
+                        <button onclick="cargarProcesosPendientes()">🔄 Actualizar</button>
+                        <div class="procesos-count" id="contadorProcesos">0 procesos</div>
+                    </div>
+                </div>
+                <div id="infoPanel" class="timestamp">📋 Mostrando todos los procesos en gestión</div>
+            </div>
+            
+            <div class="status-connected" id="statusProcesos">
+                <span>✅</span>
+                <span>Sistema conectado correctamente</span>
+            </div>
+            
+            <div class="loading" id="loadingProcesos">
+                <div class="spinner"></div>
+                <p>Cargando procesos en gestión...</p>
+            </div>
+            
+            <div class="alert alert-danger" id="errorProcesos">
+                <span id="errorMessageProcesos"></span>
+            </div>
+            
+            <div id="contenidoProcesos" class="results-container">
+                <!-- Los procesos se cargarán aquí dinámicamente -->
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <div class="footer-content">
+                <div class="footer-copyright">
+                    © 2025 Hospital Dr. Carlos Cisternas de Calama - Todos los derechos reservados
+                </div>
+                <div class="footer-divider"></div>
+                <div class="footer-contact">
+                    Para consultas técnicas contactar: 
+                    <a href="mailto:jeans.munoz.d@redsalud.gob.cl" class="footer-email">
+                        jeans.munoz.d@redsalud.gob.cl
+                    </a>
+                </div>
+                <div class="footer-developer">
+                    Desarrollado por: Maverick
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // ✅ URL DEL SCRIPT ACTUAL
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGFmW8Olf3pVXYWkgerSRHL8zhq5jtCdvXpYdLzyKA6cRdS_GRdbwYCkES44OYRfYrqQ/exec';
+        
+        // Variables globales
+        let analistasDisponibles = [];
+        let analistasPanelControl = [];
+        let charts = {};
+        
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Inicializando aplicación...');
+            setupNavigation();
+            cargarAnalistasDisponibles();
+            cargarAnalistasPanelControl();
+            cargarTodo();
+            actualizarFecha();
+            
+            // Configurar eventos para filtros
+            setupFilterEvents();
+        });
+        
+        // Configuración de navegación
+        function setupNavigation() {
+            const navButtons = document.querySelectorAll('.nav-button');
+            
+            navButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    document.querySelectorAll('.content-section').forEach(section => {
+                        section.classList.remove('active');
+                    });
+                    
+                    const sectionId = this.getAttribute('data-section');
+                    document.getElementById(sectionId).classList.add('active');
+                    
+                    // Cargar datos específicos de la sección
+                    if (sectionId === 'procesos-pendientes') {
+                        cargarProcesosPendientes();
+                    } else if (sectionId === 'resumen-licitacion') {
+                        cargarResumenLicitacion();
+                    } else if (sectionId === 'resumen-trato-directo') {
+                        cargarResumenTratoDirecto();
+                    }
+                });
+            });
+        }
+        
+        // Configurar eventos para filtros
+        function setupFilterEvents() {
+            // Eventos para licitación
+            document.getElementById('selectAnalistaLicitacion').addEventListener('change', cargarResumenLicitacion);
+            document.getElementById('inputProveedorLicitacion').addEventListener('input', debounce(cargarResumenLicitacion, 500));
+            document.getElementById('selectAñoLicitacion').addEventListener('change', cargarResumenLicitacion);
+            document.getElementById('selectAlertaLicitacion').addEventListener('change', cargarResumenLicitacion);
+            
+            // Eventos para trato directo
+            document.getElementById('selectAnalistaTratoDirecto').addEventListener('change', cargarResumenTratoDirecto);
+            document.getElementById('inputProveedorTratoDirecto').addEventListener('input', debounce(cargarResumenTratoDirecto, 500));
+            document.getElementById('selectAñoTratoDirecto').addEventListener('change', cargarResumenTratoDirecto);
+            document.getElementById('selectAlertaTratoDirecto').addEventListener('change', cargarResumenTratoDirecto);
+        }
+        
+        // Función debounce para búsquedas
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+        
+        // =============================================================================
+        // FUNCIONES PARA RESUMEN LICITACION
+        // =============================================================================
+
+        function cargarResumenLicitacion() {
+            const analista = document.getElementById('selectAnalistaLicitacion').value;
+            const proveedor = document.getElementById('inputProveedorLicitacion').value;
+            const año = document.getElementById('selectAñoLicitacion').value;
+            const alerta = document.getElementById('selectAlertaLicitacion').value;
+            
+            mostrarLoading('resumenLicitacion');
+            ocultarError('resumenLicitacion');
+            
+            let url = `${SCRIPT_URL}?action=getResumenLicitacionCompleto`;
+            const params = [];
+            
+            if (analista) params.push(`analista=${encodeURIComponent(analista)}`);
+            if (proveedor) params.push(`proveedor=${encodeURIComponent(proveedor)}`);
+            if (año) params.push(`año=${encodeURIComponent(año)}`);
+            if (alerta) params.push(`alerta=${encodeURIComponent(alerta)}`);
+            
+            if (params.length > 0) {
+                url += '&' + params.join('&');
+            }
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    ocultarLoading('resumenLicitacion');
+                    if (data.success) {
+                        mostrarResumenLicitacionTarjetas(data.data, data.filtrosAplicados);
+                        actualizarInfoFiltroLicitacion(data.filtrosAplicados, data.data.length);
+                    } else {
+                        mostrarError('resumenLicitacion', 'Error al cargar el resumen: ' + (data.error || 'Error desconocido'));
+                    }
+                })
+                .catch(error => {
+                    ocultarLoading('resumenLicitacion');
+                    mostrarError('resumenLicitacion', 'Error de conexión: ' + error.message);
+                });
+        }
+
+        function mostrarResumenLicitacionTarjetas(datos, filtros) {
+            const contenedor = document.getElementById('contenidoResumenLicitacion');
+            
+            if (!datos || datos.length === 0) {
+                contenedor.innerHTML = `
+                    <div class="no-data">
+                        ${filtros.analista !== 'Todos' || filtros.proveedor !== 'Todos' || filtros.año !== 'Todos' || filtros.alerta !== 'Todos' ? 
+                            'No hay datos que coincidan con los filtros aplicados' : 
+                            'No hay datos de licitaciones registrados'}
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '<div class="proveedor-cards">';
+            
+            datos.forEach(item => {
+                const alertaClass = item.alertaContrato && 
+                    (item.alertaContrato.includes('Caducada') || 
+                     (item.alertaContrato.includes('días') && parseInt(item.alertaContrato) < 120)) ? 'alerta-roja' : '';
+                
+                html += `
+                    <div class="proveedor-card">
+                        <div class="proveedor-nombre">${item.proveedor || 'Proveedor no especificado'}</div>
+                        <div class="proveedor-datos">
+                            <div class="dato-item">
+                                <span class="dato-label">📅 Año</span>
+                                <span class="dato-valor">${item.año || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">📋 Término Contrato</span>
+                                <span class="dato-valor">${item.terminoContrato || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">⚠️ Alerta Contrato</span>
+                                <span class="dato-valor ${alertaClass}">${item.alertaContrato || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">💰 Monto Adjudicado</span>
+                                <span class="dato-valor">${formatearMoneda(item.resumenLicitacion)}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">💵 Saldo Adjudicado</span>
+                                <span class="dato-valor">${formatearMoneda(item.saldoAdjudicado)}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">📊 % Ejecución</span>
+                                <span class="dato-valor">${item.porcentaje || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">🆔 ID Licitación</span>
+                                <span class="dato-valor">${item.idLicitacion || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">📝 Nombre Licitación</span>
+                                <span class="dato-valor">${item.nombreLicitacion || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">👤 Analista</span>
+                                <span class="dato-valor">${item.nombreAnalista || 'N/A'}</span>
+                            </div>
+                            ${item.observacion && item.observacion !== 'N/A' ? `
+                            <div class="dato-item">
+                                <span class="dato-label">📝 Observación</span>
+                                <span class="dato-valor">${item.observacion}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            
+            // Agregar totales
+            const totalMonto = datos.reduce((sum, item) => sum + (item.resumenLicitacion || 0), 0);
+            const totalSaldo = datos.reduce((sum, item) => sum + (item.saldoAdjudicado || 0), 0);
+            
+            html += `
+                <div class="total-card">
+                    <div class="total-title">📊 Totales del Resumen</div>
+                    <div class="total-datos">
+                        <div class="total-item">
+                            <div class="total-label">Total Registros</div>
+                            <div class="total-valor">${datos.length}</div>
+                        </div>
+                        <div class="total-item">
+                            <div class="total-label">Monto Total</div>
+                            <div class="total-valor">${formatearMoneda(totalMonto)}</div>
+                        </div>
+                        <div class="total-item">
+                            <div class="total-label">Saldo Total</div>
+                            <div class="total-valor">${formatearMoneda(totalSaldo)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            contenedor.innerHTML = html;
+        }
+
+        function limpiarFiltrosLicitacion() {
+            document.getElementById('selectAnalistaLicitacion').value = '';
+            document.getElementById('inputProveedorLicitacion').value = '';
+            document.getElementById('selectAñoLicitacion').value = '';
+            document.getElementById('selectAlertaLicitacion').value = '';
+            cargarResumenLicitacion();
+        }
+
+        function actualizarInfoFiltroLicitacion(filtros, cantidad) {
+            const infoFiltro = document.getElementById('infoFiltroLicitacion');
+            let texto = `📈 Mostrando ${cantidad} registro(s)`;
+            
+            if (filtros.analista !== 'Todos') texto += ` | Analista: ${filtros.analista}`;
+            if (filtros.proveedor !== 'Todos') texto += ` | Proveedor: ${filtros.proveedor}`;
+            if (filtros.año !== 'Todos') texto += ` | Año: ${filtros.año}`;
+            if (filtros.alerta !== 'Todos') {
+                const alertaText = {
+                    'menor30': 'Alerta < 30 días',
+                    'menor60': 'Alerta < 60 días',
+                    'menor120': 'Alerta < 120 días',
+                    'mayor120': 'Alerta > 120 días',
+                    'caducada': 'Caducada',
+                    'sincontrato': 'Sin contrato'
+                }[filtros.alerta] || filtros.alerta;
+                texto += ` | Alerta: ${alertaText}`;
+            }
+            
+            infoFiltro.textContent = texto;
+        }
+
+        // =============================================================================
+        // FUNCIONES PARA RESUMEN TRATO DIRECTO
+        // =============================================================================
+
+        function cargarResumenTratoDirecto() {
+            const analista = document.getElementById('selectAnalistaTratoDirecto').value;
+            const proveedor = document.getElementById('inputProveedorTratoDirecto').value;
+            const año = document.getElementById('selectAñoTratoDirecto').value;
+            const alerta = document.getElementById('selectAlertaTratoDirecto').value;
+            
+            mostrarLoading('resumenTratoDirecto');
+            ocultarError('resumenTratoDirecto');
+            
+            let url = `${SCRIPT_URL}?action=getResumenTratoDirectoCompleto`;
+            const params = [];
+            
+            if (analista) params.push(`analista=${encodeURIComponent(analista)}`);
+            if (proveedor) params.push(`proveedor=${encodeURIComponent(proveedor)}`);
+            if (año) params.push(`año=${encodeURIComponent(año)}`);
+            if (alerta) params.push(`alerta=${encodeURIComponent(alerta)}`);
+            
+            if (params.length > 0) {
+                url += '&' + params.join('&');
+            }
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    ocultarLoading('resumenTratoDirecto');
+                    if (data.success) {
+                        mostrarResumenTratoDirectoTarjetas(data.data, data.filtrosAplicados);
+                        actualizarInfoFiltroTratoDirecto(data.filtrosAplicados, data.data.length);
+                    } else {
+                        mostrarError('resumenTratoDirecto', 'Error al cargar el resumen: ' + (data.error || 'Error desconocido'));
+                    }
+                })
+                .catch(error => {
+                    ocultarLoading('resumenTratoDirecto');
+                    mostrarError('resumenTratoDirecto', 'Error de conexión: ' + error.message);
+                });
+        }
+
+        function mostrarResumenTratoDirectoTarjetas(datos, filtros) {
+            const contenedor = document.getElementById('contenidoResumenTratoDirecto');
+            
+            if (!datos || datos.length === 0) {
+                contenedor.innerHTML = `
+                    <div class="no-data">
+                        ${filtros.analista !== 'Todos' || filtros.proveedor !== 'Todos' || filtros.año !== 'Todos' || filtros.alerta !== 'Todos' ? 
+                            'No hay datos que coincidan con los filtros aplicados' : 
+                            'No hay datos de tratos directos registrados'}
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '<div class="proveedor-cards">';
+            
+            datos.forEach(item => {
+                const alertaClass = item.alertaContrato && 
+                    (item.alertaContrato.includes('Caducada') || 
+                     (item.alertaContrato.includes('días') && parseInt(item.alertaContrato) < 120)) ? 'alerta-roja' : '';
+                
+                html += `
+                    <div class="proveedor-card">
+                        <div class="proveedor-nombre">${item.proveedor || 'Proveedor no especificado'}</div>
+                        <div class="proveedor-datos">
+                            <div class="dato-item">
+                                <span class="dato-label">📅 Año</span>
+                                <span class="dato-valor">${item.año || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">🔢 Número OC</span>
+                                <span class="dato-valor">${item.numeroOC || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">📋 Término Contrato</span>
+                                <span class="dato-valor">${item.terminoContrato || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">⚠️ Alerta Contrato</span>
+                                <span class="dato-valor ${alertaClass}">${item.alertaContrato || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">💰 Monto TD</span>
+                                <span class="dato-valor">${formatearMoneda(item.montoTD)}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">💵 Saldo Adjudicado</span>
+                                <span class="dato-valor">${formatearMoneda(item.saldoAdjudicado)}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">📊 % Ejecución</span>
+                                <span class="dato-valor">${item.porcentaje || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">🆔 RES TD</span>
+                                <span class="dato-valor">${item.resTD || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">📋 TD</span>
+                                <span class="dato-valor">${item.td || 'N/A'}</span>
+                            </div>
+                            <div class="dato-item">
+                                <span class="dato-label">👤 Analista</span>
+                                <span class="dato-valor">${item.nombreAnalista || 'N/A'}</span>
+                            </div>
+                            ${item.observacion && item.observacion !== 'N/A' ? `
+                            <div class="dato-item">
+                                <span class="dato-label">📝 Observación</span>
+                                <span class="dato-valor">${item.observacion}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            
+            // Agregar totales
+            const totalMonto = datos.reduce((sum, item) => sum + (item.montoTD || 0), 0);
+            const totalSaldo = datos.reduce((sum, item) => sum + (item.saldoAdjudicado || 0), 0);
+            
+            html += `
+                <div class="total-card">
+                    <div class="total-title">📊 Totales del Resumen</div>
+                    <div class="total-datos">
+                        <div class="total-item">
+                            <div class="total-label">Total Registros</div>
+                            <div class="total-valor">${datos.length}</div>
+                        </div>
+                        <div class="total-item">
+                            <div class="total-label">Monto Total</div>
+                            <div class="total-valor">${formatearMoneda(totalMonto)}</div>
+                        </div>
+                        <div class="total-item">
+                            <div class="total-label">Saldo Total</div>
+                            <div class="total-valor">${formatearMoneda(totalSaldo)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            contenedor.innerHTML = html;
+        }
+
+        function limpiarFiltrosTratoDirecto() {
+            document.getElementById('selectAnalistaTratoDirecto').value = '';
+            document.getElementById('inputProveedorTratoDirecto').value = '';
+            document.getElementById('selectAñoTratoDirecto').value = '';
+            document.getElementById('selectAlertaTratoDirecto').value = '';
+            cargarResumenTratoDirecto();
+        }
+
+        function actualizarInfoFiltroTratoDirecto(filtros, cantidad) {
+            const infoFiltro = document.getElementById('infoFiltroTratoDirecto');
+            let texto = `📈 Mostrando ${cantidad} registro(s)`;
+            
+            if (filtros.analista !== 'Todos') texto += ` | Analista: ${filtros.analista}`;
+            if (filtros.proveedor !== 'Todos') texto += ` | Proveedor: ${filtros.proveedor}`;
+            if (filtros.año !== 'Todos') texto += ` | Año: ${filtros.año}`;
+            if (filtros.alerta !== 'Todos') {
+                const alertaText = {
+                    'menor30': 'Alerta < 30 días',
+                    'menor60': 'Alerta < 60 días',
+                    'menor120': 'Alerta < 120 días',
+                    'mayor120': 'Alerta > 120 días',
+                    'caducada': 'Caducada',
+                    'sincontrato': 'Sin contrato'
+                }[filtros.alerta] || filtros.alerta;
+                texto += ` | Alerta: ${alertaText}`;
+            }
+            
+            infoFiltro.textContent = texto;
+        }
+
+        // =============================================================================
+        // FUNCIONES EXISTENTES (MANTENIDAS CON MEJORAS)
+        // =============================================================================
+        
+        // Cargar analistas disponibles
+        function cargarAnalistasDisponibles() {
+            const url = `${SCRIPT_URL}?action=getAnalistasDisponibles`;
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        analistasDisponibles = data.analistas;
+                        llenarSelectAnalistas();
+                        console.log('✅ Analistas cargados:', analistasDisponibles);
+                    } else {
+                        mostrarError('resumen', 'Error al cargar analistas: ' + (data.error || 'Error desconocido'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al cargar analistas:', error);
+                    mostrarError('resumen', 'Error de conexión al cargar analistas');
+                });
+        }
+        
+        // Cargar analistas del Panel de Control
+        function cargarAnalistasPanelControl() {
+            const url = `${SCRIPT_URL}?action=getAnalistasPanelControl`;
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        analistasPanelControl = data.analistas;
+                        llenarSelectAnalistasPanel();
+                        console.log('✅ Analistas Panel Control cargados:', analistasPanelControl);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al cargar analistas del panel:', error);
+                    analistasPanelControl = analistasDisponibles;
+                    llenarSelectAnalistasPanel();
+                });
+        }
+        
+        // Llenar select con analistas
+        function llenarSelectAnalistas() {
+            const select = document.getElementById('selectAnalista');
+            const selectLicitacion = document.getElementById('selectAnalistaLicitacion');
+            const selectTratoDirecto = document.getElementById('selectAnalistaTratoDirecto');
+            const selectPanel = document.getElementById('selectAnalistaPanel');
+            
+            // Limpiar selects
+            select.innerHTML = '<option value="">👥 Todos los Analistas</option>';
+            selectLicitacion.innerHTML = '<option value="">👥 Todos los Analistas</option>';
+            selectTratoDirecto.innerHTML = '<option value="">👥 Todos los Analistas</option>';
+            selectPanel.innerHTML = '<option value="">👥 Todos los Analistas</option>';
+            
+            // Llenar con analistas
+            analistasDisponibles.forEach(analista => {
+                const option1 = document.createElement('option');
+                option1.value = analista;
+                option1.textContent = analista;
+                select.appendChild(option1);
+                
+                const option2 = document.createElement('option');
+                option2.value = analista;
+                option2.textContent = analista;
+                selectLicitacion.appendChild(option2);
+                
+                const option3 = document.createElement('option');
+                option3.value = analista;
+                option3.textContent = analista;
+                selectTratoDirecto.appendChild(option3);
+                
+                const option4 = document.createElement('option');
+                option4.value = analista;
+                option4.textContent = analista;
+                selectPanel.appendChild(option4);
+            });
+        }
+        
+        // Función principal para cargar todo
+        function cargarTodo() {
+            const analistaSeleccionado = document.getElementById('selectAnalista').value;
+            mostrarLoading('resumen');
+            ocultarError('resumen');
+            
+            console.log('🕒 Iniciando carga de reporte general...');
+            destruirGraficos();
+            
+            Promise.all([
+                cargarGraficos(analistaSeleccionado),
+                cargarTablasAlerta(analistaSeleccionado),
+                cargarMontosReales(analistaSeleccionado)
+            ])
+            .then(() => {
+                ocultarLoading('resumen');
+                console.log('✅ Reporte general cargado completamente');
+            })
+            .catch(error => {
+                console.error('Error al cargar datos:', error);
+                ocultarLoading('resumen');
+                mostrarError('resumen', 'Error al cargar datos: ' + error.message);
+            });
+        }
+        
+        // Cargar gráficos con datos reales
+        function cargarGraficos(analistaSeleccionado) {
+            return new Promise((resolve, reject) => {
+                let url = `${SCRIPT_URL}?action=getTablasResumenFinanciero`;
+                if (analistaSeleccionado) {
+                    url += `&analista=${encodeURIComponent(analistaSeleccionado)}`;
+                }
+                
+                console.log('📊 Cargando gráficos desde:', url);
+                
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            console.log('✅ Datos de gráficos recibidos:', data);
+                            mostrarReportesFinancieros(data, analistaSeleccionado);
+                            crearGraficosConDatosReales(data, analistaSeleccionado);
+                            resolve(data);
+                        } else {
+                            console.error('❌ Error en datos de gráficos:', data.error);
+                            reject(new Error(data.error || 'Error en datos de gráficos'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('❌ Error al cargar gráficos:', error);
+                        reject(error);
+                    });
+            });
+        }
+        
+        // Mostrar reportes financieros con datos reales
+        function mostrarReportesFinancieros(data, analistaSeleccionado) {
+            const contenedor = document.getElementById('contenidoReportes');
+            
+            let html = `
+                <div class="timestamp">
+                    📅 Última actualización: ${new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago' })}
+                </div>
+                
+                <div class="graficos-container">
+                    <div class="grafico-card">
+                        <div class="grafico-title">📊 Distribución por Analista</div>
+                        <div class="grafico-wrapper">
+                            <canvas id="graficoBarras"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="grafico-card">
+                        <div class="grafico-title">📈 Evolución Anual</div>
+                        <div class="grafico-wrapper">
+                            <canvas id="graficoLineas"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="grafico-card">
+                        <div class="grafico-title">💰 Montos Licitaciones</div>
+                        <div class="grafico-wrapper-sm">
+                            <canvas id="graficoTorta1"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="grafico-card">
+                        <div class="grafico-title">💰 Montos Tratos Directos</div>
+                        <div class="grafico-wrapper-sm">
+                            <canvas id="graficoTorta2"></canvas>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            contenedor.innerHTML = html;
+        }
+        
+        // Crear gráficos con datos reales
+        function crearGraficosConDatosReales(data, analistaSeleccionado) {
+            // Gráfico de barras - Distribución por Analista
+            if (data.datos && data.datos.tabla1 && data.datos.tabla1.length > 0) {
+                const ctx1 = document.getElementById('graficoBarras').getContext('2d');
+                const analistas = data.datos.tabla1.map(item => acortarNombre(item.analista));
+                const licitaciones = data.datos.tabla1.map(item => item.totalLicitaciones);
+                const tratos = data.datos.tabla1.map(item => item.totalTratosDirectos);
+                
+                console.log('📈 Creando gráfico de barras con:', { analistas, licitaciones, tratos });
+                
+                charts.graficoBarras = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: analistas,
+                        datasets: [
+                            {
+                                label: `Licitaciones (${licitaciones.reduce((a, b) => a + b, 0)})`,
+                                data: licitaciones,
+                                backgroundColor: 'rgba(52, 152, 219, 0.8)',
+                                borderColor: 'rgba(52, 152, 219, 1)',
+                                borderWidth: 2,
+                                borderRadius: 8,
+                            },
+                            {
+                                label: `Tratos Directos (${tratos.reduce((a, b) => a + b, 0)})`,
+                                data: tratos,
+                                backgroundColor: 'rgba(46, 204, 113, 0.8)',
+                                borderColor: 'rgba(46, 204, 113, 1)',
+                                borderWidth: 2,
+                                borderRadius: 8,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                ticks: { precision: 0 }
+                            }
+                        },
+                        plugins: {
+                            legend: { 
+                                position: 'top',
+                                labels: { font: { size: 13 } }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Gráfico de líneas - Evolución Anual
+            if (data.datos && data.datos.tabla4 && data.datos.tabla4.length > 0) {
+                const años = [...new Set(data.datos.tabla4.map(item => item.año))].sort();
+                const licitacionesPorAño = años.map(año => 
+                    data.datos.tabla4
+                        .filter(item => item.año === año)
+                        .reduce((sum, item) => sum + item.totalLicitacion, 0)
+                );
+                const tratosPorAño = años.map(año => 
+                    data.datos.tabla4
+                        .filter(item => item.año === año)
+                        .reduce((sum, item) => sum + item.totalTratoDirecto, 0)
+                );
+                
+                console.log('📈 Creando gráfico de líneas con:', { años, licitacionesPorAño, tratosPorAño });
+                
+                const ctx2 = document.getElementById('graficoLineas').getContext('2d');
+                
+                charts.graficoLineas = new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: años,
+                        datasets: [
+                            {
+                                label: `Licitaciones (${licitacionesPorAño.reduce((a, b) => a + b, 0)})`,
+                                data: licitacionesPorAño,
+                                borderColor: 'rgba(52, 152, 219, 1)',
+                                backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                                borderWidth: 4,
+                                tension: 0.4,
+                                fill: true
+                            },
+                            {
+                                label: `Tratos Directos (${tratosPorAño.reduce((a, b) => a + b, 0)})`,
+                                data: tratosPorAño,
+                                borderColor: 'rgba(46, 204, 113, 1)',
+                                backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                                borderWidth: 4,
+                                tension: 0.4,
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true }
+                        },
+                        plugins: {
+                            legend: { position: 'top' }
+                        }
+                    }
+                });
+            }
+        }
+        
+        // Actualizar gráficos de montos con datos reales - CON DEBUGGING
+        function actualizarGraficosMontos(datosMontos) {
+            console.log('🕒 Iniciando carga de gráficos torta...');
+            console.log('📊 Datos recibidos para gráficos torta:', datosMontos);
+            
+            // VERIFICAR si los datos existen
+            if (!datosMontos.licitaciones || !datosMontos.tratosDirectos) {
+                console.error('❌ Datos incompletos para gráficos torta');
+                return;
+            }
+            
+            // Gráfico de torta para Licitaciones
+            const ctxTorta1 = document.getElementById('graficoTorta1');
+            if (ctxTorta1 && datosMontos.licitaciones) {
+                const montoTotalLicitaciones = datosMontos.licitaciones.montoTotal || 0;
+                const saldoLicitaciones = datosMontos.licitaciones.saldo || 0;
+                
+                console.log('💰 Datos Licitaciones - Monto:', montoTotalLicitaciones, 'Saldo:', saldoLicitaciones);
+                
+                if (montoTotalLicitaciones > 0 || saldoLicitaciones > 0) {
+                    charts.graficoTorta1 = new Chart(ctxTorta1, {
+                        type: 'doughnut',
+                        data: {
+                            labels: [
+                                `Monto Total ${formatearMoneda(montoTotalLicitaciones)}`,
+                                `Saldo por Ejecutar ${formatearMoneda(saldoLicitaciones)}`
+                            ],
+                            datasets: [{
+                                data: [montoTotalLicitaciones, saldoLicitaciones],
+                                backgroundColor: [
+                                    'rgba(155, 89, 182, 0.8)',
+                                    'rgba(230, 126, 34, 0.8)'
+                                ],
+                                borderWidth: 3,
+                                borderColor: 'white',
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { 
+                                    position: 'bottom',
+                                    labels: { font: { size: 12 } }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return `${context.label}: ${formatearMoneda(context.parsed)}`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    console.log('✅ Gráfico torta Licitaciones creado');
+                } else {
+                    ctxTorta1.parentElement.innerHTML = `
+                        <div class="grafico-title">💰 Distribución de Montos - Licitaciones</div>
+                        <div class="no-data">No hay datos de montos disponibles para licitaciones</div>
+                    `;
+                    console.log('ℹ️ No hay datos para gráfico torta Licitaciones');
+                }
+            }
+            
+            // Gráfico de torta para Tratos Directos
+            const ctxTorta2 = document.getElementById('graficoTorta2');
+            if (ctxTorta2 && datosMontos.tratosDirectos) {
+                const montoTotalTratos = datosMontos.tratosDirectos.montoTotal || 0;
+                const saldoTratos = datosMontos.tratosDirectos.saldo || 0;
+                
+                console.log('💰 Datos Tratos Directos - Monto:', montoTotalTratos, 'Saldo:', saldoTratos);
+                
+                if (montoTotalTratos > 0 || saldoTratos > 0) {
+                    charts.graficoTorta2 = new Chart(ctxTorta2, {
+                        type: 'doughnut',
+                        data: {
+                            labels: [
+                                `Monto Total ${formatearMoneda(montoTotalTratos)}`,
+                                `Saldo por Ejecutar ${formatearMoneda(saldoTratos)}`
+                            ],
+                            datasets: [{
+                                data: [montoTotalTratos, saldoTratos],
+                                backgroundColor: [
+                                    'rgba(231, 76, 60, 0.8)',
+                                    'rgba(52, 152, 219, 0.8)'
+                                ],
+                                borderWidth: 3,
+                                borderColor: 'white',
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { 
+                                    position: 'bottom',
+                                    labels: { font: { size: 12 } }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return `${context.label}: ${formatearMoneda(context.parsed)}`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    console.log('✅ Gráfico torta Tratos Directos creado');
+                } else {
+                    ctxTorta2.parentElement.innerHTML = `
+                        <div class="grafico-title">💰 Distribución de Montos - Tratos Directos</div>
+                        <div class="no-data">No hay datos de montos disponibles para tratos directos</div>
+                    `;
+                    console.log('ℹ️ No hay datos para gráfico torta Tratos Directos');
+                }
+            }
+            
+            console.log('✅ Gráficos de torta procesados completamente');
+        }
+        
+        // Funciones utilitarias
+        function formatearMoneda(valor) {
+            if (!valor && valor !== 0) return '$0';
+            
+            const numero = typeof valor === 'string' ? parseFloat(valor.replace(/[^0-9.-]+/g, "")) : valor;
+            
+            if (isNaN(numero)) return '$0';
+            
+            return '$' + numero.toLocaleString('es-CL', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+        }
+        
+        function acortarNombre(nombre) {
+            if (!nombre) return '';
+            if (nombre.length <= 15) return nombre;
+            
+            const partes = nombre.split(' ');
+            if (partes.length > 1) {
+                return partes[0] + ' ' + partes[1].charAt(0) + '.';
+            }
+            
+            return nombre.substring(0, 12) + '...';
+        }
+        
+        function mostrarLoading(section) {
+            document.getElementById(`loading${capitalizeFirstLetter(section)}`).style.display = 'block';
+        }
+        
+        function ocultarLoading(section) {
+            document.getElementById(`loading${capitalizeFirstLetter(section)}`).style.display = 'none';
+        }
+        
+        function mostrarError(section, mensaje) {
+            const errorElement = document.getElementById(`error${capitalizeFirstLetter(section)}`);
+            const messageElement = document.getElementById(`errorMessage${capitalizeFirstLetter(section)}`);
+            messageElement.textContent = mensaje;
+            errorElement.style.display = 'block';
+        }
+        
+        function ocultarError(section) {
+            document.getElementById(`error${capitalizeFirstLetter(section)}`).style.display = 'none';
+        }
+        
+        function actualizarFecha() {
+            const now = new Date();
+            const options = { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            document.getElementById('lastUpdate').textContent = now.toLocaleDateString('es-CL', options);
+        }
+        
+        function capitalizeFirstLetter(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+
+        // Funciones existentes que se mantienen
+        function cargarTablasAlerta(analistaSeleccionado) {
+            return new Promise((resolve, reject) => {
+                let url = `${SCRIPT_URL}?action=getTablasConAlerta`;
+                if (analistaSeleccionado) {
+                    url += `&analista=${encodeURIComponent(analistaSeleccionado)}`;
+                }
+                
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            mostrarTablasResumen(data.datos, analistaSeleccionado);
+                            actualizarInfoFiltro(analistaSeleccionado, data.datos);
+                            resolve(data);
+                        } else {
+                            reject(new Error(data.error || 'Error en tablas de alerta'));
+                        }
+                    })
+                    .catch(error => {
+                        reject(error);
+                    });
+            });
+        }
+        
+        function cargarMontosReales(analistaSeleccionado) {
+            return new Promise((resolve, reject) => {
+                let url = `${SCRIPT_URL}?action=getMontosResumen`;
+                if (analistaSeleccionado) {
+                    url += `&analista=${encodeURIComponent(analistaSeleccionado)}`;
+                }
+                
+                console.log('💰 Cargando montos desde:', url);
+                
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            console.log('✅ Datos de montos recibidos:', data);
+                            actualizarGraficosMontos(data.datos);
+                            resolve(data);
+                        } else {
+                            console.error('❌ Error en datos de montos:', data.error);
+                            reject(new Error(data.error || 'Error en montos'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('❌ Error al cargar montos:', error);
+                        reject(error);
+                    });
+            });
+        }
+        
+        function cargarProcesosPendientes() {
+            const analistaSeleccionado = document.getElementById('selectAnalistaPanel').value;
+            mostrarLoading('procesos');
+            ocultarError('procesos');
+            
+            let url = `${SCRIPT_URL}?action=getProcesosPendientes`;
+            if (analistaSeleccionado) {
+                url += `&analista=${encodeURIComponent(analistaSeleccionado)}`;
+            }
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    ocultarLoading('procesos');
+                    
+                    if (data.success && data.data && data.data.length > 0) {
+                        mostrarProcesosPendientes(data.data, analistaSeleccionado);
+                        actualizarContadorProcesos(data.data.length);
+                        actualizarInfoPanel(analistaSeleccionado, data.data.length);
+                    } else {
+                        document.getElementById('contenidoProcesos').innerHTML = `
+                            <div class="no-data">
+                                ${analistaSeleccionado ? 
+                                    `No hay procesos en gestión para el analista: ${analistaSeleccionado}` : 
+                                    'No hay procesos en gestión registrados en este momento'}
+                            </div>
+                        `;
+                        actualizarContadorProcesos(0);
+                        actualizarInfoPanel(analistaSeleccionado, 0);
+                    }
+                })
+                .catch(error => {
+                    ocultarLoading('procesos');
+                    mostrarError('procesos', 'Error al cargar procesos: ' + error.message);
+                    actualizarContadorProcesos(0);
+                });
+        }
+        
+        function mostrarProcesosPendientes(procesos, analistaSeleccionado) {
+            const contenedor = document.getElementById('contenidoProcesos');
+            
+            let html = `
+                <div class="tabla-card">
+                    <div class="tabla-title">⚡ Procesos en Gestión ${analistaSeleccionado ? `- ${analistaSeleccionado}` : ''}</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Analista</th>
+                                    <th>Proceso en Gestión</th>
+                                    <th>Observación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+            
+            procesos.forEach(proceso => {
+                html += `
+                    <tr>
+                        <td><strong>${proceso.analista || 'N/A'}</strong></td>
+                        <td>${proceso.procesoGestion || 'N/A'}</td>
+                        <td>${proceso.observacion || 'Sin observaciones'}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="timestamp">Total de procesos en gestión: ${procesos.length}</div>
+                </div>
+            `;
+            
+            contenedor.innerHTML = html;
+        }
+        
+        function mostrarTablasResumen(datos, analistaSeleccionado) {
+            const contenedor = document.getElementById('tablasResumen');
+            let html = '';
+            
+            if (datos.licitacionesAlerta && datos.licitacionesAlerta.length > 0) {
+                html += `
+                    <div class="tabla-card">
+                        <div class="tabla-title">⚠️ Licitaciones - Alerta Contrato < 121 días</div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Año</th>
+                                        <th>ID Licitación</th>
+                                        <th>Nombre Licitación</th>
+                                        <th>Proveedor</th>
+                                        <th>Alerta</th>
+                                        <th>Saldo</th>
+                                        <th>Término</th>
+                                        <th>Analista</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                datos.licitacionesAlerta.forEach(item => {
+                    html += `
+                        <tr>
+                            <td>${item.año || ''}</td>
+                            <td style="white-space: normal;">${item.idLicitacion || ''}</td>
+                            <td style="white-space: normal;">${item.nombreLicitacion || ''}</td>
+                            <td style="white-space: normal;">${item.proveedor || ''}</td>
+                            <td class="alerta-roja">${item.alertaContrato || ''} días</td>
+                            <td class="moneda">${formatearMoneda(item.saldoAdjudicado) || ''}</td>
+                            <td>${item.terminoContrato || ''}</td>
+                            <td>${item.nombreAnalista || ''}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="timestamp">Total de licitaciones con alerta: ${datos.licitacionesAlerta.length}</div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="tabla-card">
+                        <div class="tabla-title">⚠️ Licitaciones - Alerta Contrato < 121 días</div>
+                        <div class="no-data">No hay licitaciones con alerta de contrato menor a 121 días</div>
+                    </div>
+                `;
+            }
+            
+            if (datos.tratosAlerta && datos.tratosAlerta.length > 0) {
+                html += `
+                    <div class="tabla-card">
+                        <div class="tabla-title">⚠️ Tratos Directos - Alerta Contrato < 121 días</div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Año</th>
+                                        <th>TD</th>
+                                        <th>Res TD</th>
+                                        <th>Número OC</th>
+                                        <th>Proveedor</th>
+                                        <th>Término Contrato</th>
+                                        <th>Alerta Contrato</th>
+                                        <th>Monto TD</th>
+                                        <th>Saldo Adjudicado</th>
+                                        <th>Analista</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                datos.tratosAlerta.forEach(item => {
+                    const resTDEntero = item.resTD ? parseInt(item.resTD) : '';
+                    
+                    html += `
+                        <tr>
+                            <td>${item.año || ''}</td>
+                            <td style="white-space: normal;">${item.td || ''}</td>
+                            <td>${resTDEntero}</td>
+                            <td>${item.numeroOC || ''}</td>
+                            <td style="white-space: normal;">${item.proveedor || ''}</td>
+                            <td>${item.terminoContrato || ''}</td>
+                            <td class="alerta-roja">${item.alertaContrato || ''} días</td>
+                            <td class="moneda">${formatearMoneda(item.montoTD) || ''}</td>
+                            <td class="moneda">${formatearMoneda(item.saldoAdjudicado) || ''}</td>
+                            <td>${item.nombreAnalista || ''}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="timestamp">Total de tratos directos con alerta: ${datos.tratosAlerta.length}</div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="tabla-card">
+                        <div class="tabla-title">⚠️ Tratos Directos - Alerta Contrato < 121 días</div>
+                        <div class="no-data">No hay tratos directos con alerta de contrato menor a 121 días</div>
+                    </div>
+                `;
+            }
+            
+            contenedor.innerHTML = html;
+        }
+        
+        function destruirGraficos() {
+            Object.keys(charts).forEach(key => {
+                if (charts[key]) {
+                    charts[key].destroy();
+                }
+            });
+            charts = {};
+        }
+        
+        function actualizarInfoFiltro(analistaSeleccionado, datos) {
+            const infoFiltro = document.getElementById('infoFiltro');
+            const totalLicitaciones = datos.licitacionesAlerta ? datos.licitacionesAlerta.length : 0;
+            const totalTratos = datos.tratosAlerta ? datos.tratosAlerta.length : 0;
+            const totalProcesos = totalLicitaciones + totalTratos;
+            
+            if (analistaSeleccionado) {
+                infoFiltro.textContent = `Mostrando datos del analista: ${analistaSeleccionado} - ${totalProcesos} procesos con alerta encontrados (${totalLicitaciones} licitaciones, ${totalTratos} tratos directos)`;
+            } else {
+                infoFiltro.textContent = `Mostrando datos de todos los analistas - ${totalProcesos} procesos con alerta encontrados (${totalLicitaciones} licitaciones, ${totalTratos} tratos directos)`;
+            }
+        }
+        
+        function limpiarFiltro() {
+            document.getElementById('selectAnalista').value = '';
+            cargarTodo();
+        }
+        
+        function imprimirReporte() {
+            window.print();
+        }
+        
+        function actualizarContadorProcesos(cantidad) {
+            const contador = document.getElementById('contadorProcesos');
+            contador.textContent = `${cantidad} proceso${cantidad !== 1 ? 's' : ''}`;
+        }
+        
+        function actualizarInfoPanel(analistaSeleccionado, cantidad) {
+            const infoPanel = document.getElementById('infoPanel');
+            if (analistaSeleccionado) {
+                infoPanel.textContent = `📋 Mostrando procesos del analista: ${analistaSeleccionado} - ${cantidad} proceso${cantidad !== 1 ? 's' : ''} encontrado${cantidad !== 1 ? 's' : ''}`;
+            } else {
+                infoPanel.textContent = `📋 Mostrando todos los procesos en gestión - ${cantidad} proceso${cantidad !== 1 ? 's' : ''} encontrado${cantidad !== 1 ? 's' : ''}`;
+            }
+        }
+    </script>
+</body>
+</html>
